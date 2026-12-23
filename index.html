@@ -38,7 +38,7 @@
           if (lockScan) return;
           lockScan = true;
 
-          var id = text.indexOf('scan=') !== -1
+          2. text.indexOf('scan=') !== -1
             ? decodeURIComponent(text.split('scan=')[1].split('&')[0]).trim()
             : text.replace(/^ABSENSI:/i, '').trim();
 
