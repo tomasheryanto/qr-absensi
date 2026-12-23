@@ -21,58 +21,5 @@
   <a id="back-link" href="#">← Kembali ke Denah Meja</a>
 
   <script>
-    var GAS_URL = 'https://script.google.com/macros/s/AKfycby5M0xJBqtDlDTtwdueG_ypdfsh7-da4SfDE5cxpXFnHYPLeOhP4nmBOUAJ7F-8GR7c/exec';
+    var GAS_URL = 'URL_EXEC_ANDA';
     document.getElementById('back-link').href = GAS_URL;
-
-    var lib = document.createElement('script');
-    lib.src = 'https://' + 'cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
-    lib.onload = function() {
-      var lockScan = false;
-      var st = document.getElementById('status');
-      st.textContent = 'Menunggu QR Code...';
-
-      var scanner = new Html5Qrcode('reader');
-      scanner.start(
-        { facingMode: 'environment' },
-        { fps: 12, qrbox: { width: 230, height: 230 } },
-        function(text) {
-          if (lockScan) return;
-          lockScan = true;
-
-          var id = text.indexOf('scan=') !== -1
-            ? decodeURIComponent(text.split('scan=')[1].split('&')[0]).trim()
-            : text.replace(/^ABSENSI:/i, '').trim();
-
-          st.className = '';
-          st.textContent = '⏳ Memproses check-in...';
-
-          fetch(GAS_URL, {
-            method: 'POST',
-            body: JSON.stringify({ id: id })
-          })
-          .then(function(r) { return r.json(); })
-          .then(function(res) {
-            if (res.ok) {
-              st.className = 'ok';
-              st.textContent = '✔ HADIR: ' + res.nama + ' (Meja ' + res.meja + ')';
-            } else {
-              st.className = 'err';
-              st.textContent = '❌ QR tidak terdaftar (' + id + ')';
-            }
-            setTimeout(function() { lockScan = false; }, 2200);
-          })
-          .catch(function() {
-            st.className = 'err';
-            st.textContent = 'Gagal terhubung ke server';
-            lockScan = false;
-          });
-        }
-      ).catch(function(err) {
-        st.className = 'err';
-        st.textContent = 'Izin kamera ditolak: ' + err;
-      });
-    };
-    document.head.appendChild(lib);
-  </script>
-</body>
-</html>
