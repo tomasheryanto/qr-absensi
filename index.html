@@ -23,6 +23,7 @@
   <script>
     var GAS_URL = 'https://google.com';
     document.getElementById('back-link').href = GAS_URL;
+
     var lib = document.createElement('script');
     lib.src = 'https://' + 'cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
     lib.onload = function() {
@@ -47,6 +48,7 @@
 
           fetch(GAS_URL, {
             method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({ id: id })
           })
           .then(function(r) { return r.json(); })
@@ -67,7 +69,7 @@
           .catch(function() {
             st.className = 'err';
             st.textContent = 'Gagal terhubung ke server';
-            lockScan = false;
+            setTimeout(function() { lockScan = false; }, 2200);
           });
         }
       ).catch(function(err) {
