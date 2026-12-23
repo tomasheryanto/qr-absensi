@@ -24,6 +24,12 @@
   <script>
     var GAS_URL = 'TEMPEL_LINK_EXEC_ANDA_DI_SINI';
     document.getElementById('back-link').href = GAS_URL;
+
+    var st = document.getElementById('status');
+    var vid = document.getElementById('vid');
+    var lockScan = false;
+    var activeStream = null;
+
     function handleQrResult(text) {
       if (lockScan || !text) return;
       lockScan = true;
@@ -55,3 +61,48 @@
         setTimeout(function() { lockScan = false; }, 2200);
       });
     }
+
+    function startNativeOrLib() {
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+        .then(function(stream) {
+          activeStream = stream;
+          vid.srcObject = stream;
+          st.textContent = 'Menunggu QR Code...';
+
+          if ('BarcodeDetector' in window) {
+            var detector = new BarcodeDetector({ formats: ['qr_code'] });
+            setInterval(function() {
+              if (lockScan || vid.readyState < 2) return;
+              detector.detect(vid).then(function(codes) {
+                if (codes && codes.length > 0) handleQrResult(codes[0].rawValue);
+              }).catch(function() {});
+            }, 300);
+          } else {
+            var s = document.createElement('script');
+            s.src = ['https:', '', 'cdn.jsdelivr.net', 'npm', 'jsqr@1.4.0', 'dist', 'jsQR.min.js'].join('/');
+            s.onload = function() {
+              var cvs = document.createElement('canvas');
+              var ctx = cvs.getContext('2d');
+              setInterval(function() {
+                if (lockScan || vid.readyState < 2) return;
+                cvs.width = vid.videoWidth;
+                cvs.height = vid.videoHeight;
+                ctx.drawImage(vid, 0, 0, cvs.width, cvs.height);
+                var imgData = ctx.getImageData(0, 0, cvs.width, cvs.height);
+                var code = jsQR(imgData.data, imgData.width, imgData.height);
+                if (code && code.data) handleQrResult(code.data);
+              }, 300);
+            };
+            document.head.appendChild(s);
+          }
+        })
+        .catch(function(err) {
+          st.className = 'err';
+          st.textContent = 'Izin kamera ditolak: ' + err;
+        });
+    }
+
+    startNativeOrLib();
+  </script>
+</body>
+</html>
