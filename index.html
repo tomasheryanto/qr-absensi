@@ -7,7 +7,7 @@
   <style>
     body { margin: 0; background: #0f172a; color: #fff; font-family: system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; padding: 16px; }
     h2 { font-size: 16px; margin-bottom: 12px; }
-    #reader { width: 100%; max-width: 360px; border-radius: 12px; overflow: hidden; border: 2px solid #38bdf8; background: #000; }
+    #reader { width: 100%; max-width: 360px; min-height: 260px; border-radius: 12px; overflow: hidden; border: 2px solid #38bdf8; background: #000; }
     #status { margin-top: 14px; padding: 12px 16px; border-radius: 10px; font-weight: 700; text-align: center; width: 100%; max-width: 360px; background: #1e293b; }
     .ok { background: #16a34a !important; }
     .err { background: #dc2626 !important; }
@@ -23,63 +23,71 @@
   <script>
     var GAS_URL = 'https://script.google.com/macros/s/AKfycby5M0xJBqtDlDTtwdueG_ypdfsh7-da4SfDE5cxpXFnHYPLeOhP4nmBOUAJ7F-8GR7c/exec';
     document.getElementById('back-link').href = GAS_URL;
-    var domain = 'unpkg.com';
-    var filePath = '/html5-qrcode@2.3.8/html5-qrcode.min.js';
+    var st = document.getElementById('status');
+    var domain = 'https://cloudflare.com';
+    var filePath = '/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js';
     var lib = document.createElement('script');
     lib.src = 'https://' + domain + filePath;
     lib.onerror = function() {
-      document.getElementById('status').textContent = 'Gagal memuat library kamera.';
+      st.className = 'err';
+      st.textContent = 'Gagal memuat library kamera.';
     };
     lib.onload = function() {
+      st.textContent = 'Meminta izin kamera...';
       var lockScan = false;
-      var st = document.getElementById('status');
-      st.textContent = 'Menunggu QR Code...';
+
+      function onScanSuccess(text) {
+        if (lockScan) return;
+        lockScan = true;
+
+        var id = text.indexOf('scan=') >= 0
+          ? decodeURIComponent(text.split('scan=')[1].split('&')[0]).trim()
+          : text.replace(/^ABSENSI:/i, '').trim();
+
+        st.className = '';
+        st.textContent = '⏳ Memproses check-in...';
+
+        fetch(GAS_URL, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ id: id })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+          if (res.ok) {
+            st.className = 'ok';
+            st.textContent = '✔ HADIR: ' + res.nama + ' (Meja ' + res.meja + ')';
+            scanner.stop().catch(function() {});
+            setTimeout(function() {
+              window.location.href = GAS_URL;
+            }, 1100);
+          } else {
+            st.className = 'err';
+            st.textContent = '❌ QR tidak terdaftar (' + id + ')';
+            setTimeout(function() { lockScan = false; }, 2200);
+          }
+        })
+        .catch(function() {
+          st.className = 'err';
+          st.textContent = 'Gagal terhubung ke server';
+          setTimeout(function() { lockScan = false; }, 2200);
+        });
+      }
 
       var scanner = new Html5Qrcode('reader');
-      scanner.start(
-        { facingMode: 'environment' },
-        { fps: 12, qrbox: { width: 230, height: 230 } },
-        function(text) {
-          if (lockScan) return;
-          lockScan = true;
-
-          var id = text.indexOf('scan=') >= 0
-            ? decodeURIComponent(text.split('scan=')[1].split('&')[0]).trim()
-            : text.replace(/^ABSENSI:/i, '').trim();
-
-          st.className = '';
-          st.textContent = '⏳ Memproses check-in...';
-
-          fetch(GAS_URL, {
-            method: 'POST',
-            redirect: 'follow',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ id: id })
-          })
-          .then(function(r) { return r.json(); })
-          .then(function(res) {
-            if (res.ok) {
-              st.className = 'ok';
-              st.textContent = '✔ HADIR: ' + res.nama + ' (Meja ' + res.meja + ')';
-              scanner.stop().catch(function() {});
-              setTimeout(function() {
-                window.location.href = GAS_URL;
-              }, 1100);
-            } else {
-              st.className = 'err';
-              st.textContent = '❌ QR tidak terdaftar (' + id + ')';
-              setTimeout(function() { lockScan = false; }, 2200);
-            }
-          })
-          .catch(function() {
-            st.className = 'err';
-            st.textContent = 'Gagal terhubung ke server';
-            setTimeout(function() { lockScan = false; }, 2200);
-          });
+      Html5Qrcode.getCameras().then(function(devices) {
+        if (!devices || devices.length === 0) {
+          st.className = 'err';
+          st.textContent = 'Kamera tidak ditemukan di perangkat ini.';
+          return;
         }
-      ).catch(function(err) {
+        var camId = devices[devices.length - 1].id;
+        st.textContent = 'Menunggu QR Code...';
+        scanner.start(camId, { fps: 12, qrbox: { width: 220, height: 220 } }, onScanSuccess);
+      }).catch(function(err) {
         st.className = 'err';
-        st.textContent = 'Izin kamera ditolak: ' + err;
+        st.textContent = 'Izin kamera ditolak / error: ' + err;
       });
     };
     document.head.appendChild(lib);
