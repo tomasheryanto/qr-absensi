@@ -21,18 +21,29 @@
   <a id="back-link" href="#">← Kembali ke Denah Meja</a>
 
   <script>
-    var GAS_URL = 'https://script.google.com/macros/s/AKfycby5M0xJBqtDlDTtwdueG_ypdfsh7-da4SfDE5cxpXFnHYPLeOhP4nmBOUAJ7F-8GR7c/exec';
+    var GAS_URL = 'TEMPEL_LINK_EXEC_ANDA_DI_SINI';
     document.getElementById('back-link').href = GAS_URL;
     var st = document.getElementById('status');
-    var domain = 'https://cloudflare.com';
-    var filePath = '/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js';
-    var lib = document.createElement('script');
-    lib.src = 'https://' + domain + filePath;
-    lib.onerror = function() {
-      st.className = 'err';
-      st.textContent = 'Gagal memuat library kamera.';
-    };
-    lib.onload = function() {
+    var cdnList = new Array(
+      'https://' + 'cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js',
+      'https://' + 'https://unpkg.com',
+      'https://' + 'https://cloudflare.com'
+    );
+
+    function loadScriptFallback(idx) {
+      if (idx >= cdnList.length) {
+        st.className = 'err';
+        st.textContent = 'Koneksi internet gagal mengunduh library QR.';
+        return;
+      }
+      var s = document.createElement('script');
+      s.src = cdnList[idx];
+      s.onload = startLiveCamera;
+      s.onerror = function() { loadScriptFallback(idx + 1); };
+      document.head.appendChild(s);
+    }
+
+    function startLiveCamera() {
       st.textContent = 'Meminta izin kamera...';
       var lockScan = false;
 
@@ -87,10 +98,11 @@
         scanner.start(camId, { fps: 12, qrbox: { width: 220, height: 220 } }, onScanSuccess);
       }).catch(function(err) {
         st.className = 'err';
-        st.textContent = 'Izin kamera ditolak / error: ' + err;
+        st.textContent = 'Izin kamera ditolak: ' + err;
       });
-    };
-    document.head.appendChild(lib);
+    }
+
+    loadScriptFallback(0);
   </script>
 </body>
 </html>
