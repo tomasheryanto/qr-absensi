@@ -21,9 +21,8 @@
   <a id="back-link" href="#">← Kembali ke Denah Meja</a>
 
   <script>
-    var GAS_URL = 'https://google.com';
+    var GAS_URL = 'TEMPEL_LINK_EXEC_ANDA_DI_SINI';
     document.getElementById('back-link').href = GAS_URL;
-
     var lib = document.createElement('script');
     lib.src = 'https://' + 'cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
     lib.onload = function() {
@@ -48,6 +47,7 @@
 
           fetch(GAS_URL, {
             method: 'POST',
+            redirect: 'follow',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({ id: id })
           })
