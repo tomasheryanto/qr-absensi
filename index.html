@@ -23,10 +23,12 @@
   <script>
     var GAS_URL = 'https://script.google.com/macros/s/AKfycby5M0xJBqtDlDTtwdueG_ypdfsh7-da4SfDE5cxpXFnHYPLeOhP4nmBOUAJ7F-8GR7c/exec';
     document.getElementById('back-link').href = GAS_URL;
+    var domain = 'unpkg.com';
+    var filePath = '/html5-qrcode@2.3.8/html5-qrcode.min.js';
     var lib = document.createElement('script');
-    lib.src = 'https://' + 'https://unpkg.com';
+    lib.src = 'https://' + domain + filePath;
     lib.onerror = function() {
-      document.getElementById('status').textContent = 'Gagal memuat library kamera. Periksa koneksi internet.';
+      document.getElementById('status').textContent = 'Gagal memuat library kamera.';
     };
     lib.onload = function() {
       var lockScan = false;
