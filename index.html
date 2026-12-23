@@ -21,10 +21,13 @@
   <a id="back-link" href="#">← Kembali ke Denah Meja</a>
 
   <script>
-    var GAS_URL = 'https://script.google.com/macros/s/AKfycby5M0xJBqtDlDTtwdueG_ypdfsh7-da4SfDE5cxpXFnHYPLeOhP4nmBOUAJ7F-8GR7c/exec';
+    var GAS_URL = 'TEMPEL_LINK_EXEC_ANDA_DI_SINI';
     document.getElementById('back-link').href = GAS_URL;
     var lib = document.createElement('script');
-    lib.src = 'https://' + 'cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
+    lib.src = 'https://' + 'https://unpkg.com';
+    lib.onerror = function() {
+      document.getElementById('status').textContent = 'Gagal memuat library kamera. Periksa koneksi internet.';
+    };
     lib.onload = function() {
       var lockScan = false;
       var st = document.getElementById('status');
@@ -38,7 +41,7 @@
           if (lockScan) return;
           lockScan = true;
 
-          2. text.indexOf('scan=') !== -1
+          var id = text.indexOf('scan=') >= 0
             ? decodeURIComponent(text.split('scan=')[1].split('&')[0]).trim()
             : text.replace(/^ABSENSI:/i, '').trim();
 
